@@ -5,7 +5,7 @@ Current trust roots are the local operator, installed Python code and local stor
 | Input or failure | Current response | Required before expansion |
 |---|---|---|
 | Task text requests new permissions | Fixed workflow and tool policy | Test hostile comments, pages and documents as inert fixtures |
-| Agent fabricates success | Schema checks only | Independent evidence and outcome validation |
+| Agent fabricates success | Schema and outcome checks; a claimed `completed` is trusted | Independent evidence validation |
 | Operator approval reused | Local status transition | Bind identity, payload, revision and expiry to one action |
 | Worker dies mid-task | Mark interrupted on next run | Reconcile external effects before replay |
 | Adapter hangs | Cooperative checkpoints | Killable isolated worker and enforced quotas |
