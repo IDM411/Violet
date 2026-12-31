@@ -110,7 +110,9 @@ class Violet:
                         evidence["error_type"] = "InvalidOutcome"
                     raise AgentFailed()
                 self.store.checkpoint_result(task_id, evidence)
+                checkpoint("completed:delegate")
             summary = self.registry.invoke("summarize", evidence, authorize, checkpoint)
+            checkpoint("completed:summarize")
             checkpoint("workflow validated")
             status, result = "succeeded", {**evidence, **summary}
         except AgentFailed:

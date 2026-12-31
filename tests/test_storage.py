@@ -93,3 +93,36 @@ class StorageTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("Unknown task ID", result.stderr)
         self.assertNotIn("Traceback", result.stderr)
+
+    def test_lock_after_agent_return_preserves_evidence(self):
+        from unittest.mock import Mock
+        from violet.contracts import AgentResult
+
+        writer = self.connect()
+        agent = Mock()
+
+        def delegate(request, checkpoint):
+            if agent.execute.call_count == 1:
+                writer.execute("BEGIN IMMEDIATE")
+            return AgentResult("completed", "proof")
+
+        agent.execute.side_effect = delegate
+        v = Violet(self.path, agent=agent)
+        task = v.submit("synthetic", retries=1)
+        finish = v.store.finish
+
+        def release_before_finish(*args):
+            # Hold the competing write through the first post-agent write only.
+            writer.rollback()
+            finish(*args)
+
+        with patch.object(Store, "busy_seconds", 0.02), patch.object(
+                v.store, "finish", release_before_finish):
+            v.run(1)
+            saved = v.store.get(task)["result"]
+        Violet(self.path, agent=agent).run(1)
+        row = v.store.get(task)
+        self.assertEqual(saved["error_type"], "OperationalError")
+        self.assertEqual((saved.get("outcome"), saved.get("evidence"),
+                          agent.execute.call_count, row["status"]),
+                         ("completed", "proof", 1, "succeeded"))

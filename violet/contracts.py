@@ -88,5 +88,4 @@ class Registry:
             raise ValueError("Wrong output type")
         result = asdict(output)
         validate(tool.output_schema, result)
-        checkpoint("completed:" + name)
         return result
