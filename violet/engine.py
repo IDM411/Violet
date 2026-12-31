@@ -10,6 +10,10 @@ from .contracts import (DevelopmentRequest, AgentResult, SummaryRequest, Summary
 from .policy import Policy, PolicyDenied
 from .storage import Store
 
+class AgentFailed(Exception):
+    pass
+
+
 class Cancelled(Exception):
     pass
 
@@ -102,12 +106,13 @@ class Violet:
                 if evidence["outcome"] != "completed":
                     if evidence["outcome"] != "failed":
                         evidence["error_type"] = "InvalidOutcome"
-                    self.store.finish(task_id, "failed", evidence)
-                    return
+                    raise AgentFailed()
                 self.store.checkpoint_result(task_id, evidence)
             summary = self.registry.invoke("summarize", evidence, authorize, checkpoint)
             checkpoint("workflow validated")
             status, result = "succeeded", {**evidence, **summary}
+        except AgentFailed:
+            status, result = "failed", evidence
         except Cancelled:
             status, result = "cancelled", None
         except TimeoutError:

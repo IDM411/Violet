@@ -11,3 +11,7 @@ GitHub Actions is configured for Windows/Linux × Python 3.11/3.12. Its results 
 ## First review revision
 
 Linux Python 3.12 passed 21 tests including five review regressions. The original outcome test failed for both failed and unknown values before the fix. Remote checks are revision specific.
+
+## Storage revision
+
+Linux Python 3.12 passed 28 tests. A separate check upgraded a copy of an original unversioned demo database and compared all 12 event rows before and after. Contention tests use real SQLite reserved locks with shortened busy timeouts.

@@ -21,3 +21,5 @@ Later phases require separate acceptance matrices. Do not claim requirements bey
 ## First review regression requirements
 
 See tests/test_review.py and [review decisions](docs/REVIEW.md). Only completed delegation can succeed. A summary retry must reuse persisted evidence, including after reopening the database. Preserve full valid evidence while bounding mock summaries. Distinguish OS errors from policy refusal. A reserved writer must permit status reads.
+
+Storage acceptance tests in tests/test_storage.py cover schema adoption, incompatible database refusal, fresh status readers during reserved writes, bounded finalization retries, restart after sustained contention and CLI errors. See README for operator recovery.

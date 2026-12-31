@@ -6,9 +6,9 @@ Phase 0 implementation is available for review. Local evidence is in [VALIDATION
 
 See [review dispositions](REVIEW.md) for the first review round.
 
-1. **Storage failures.** Exercise sustained lock contention at finish and define bounded recovery.
+1. **Storage failures.** Expand finalization coverage to lock failures during checkpoint writes.
 2. **Deadline and cancellation boundaries.** Test cancellation between steps and document cooperative delay.
-3. **Database upgrades.** Add schema version checks and rollback fixtures.
+3. **Database upgrades.** Preserve the version 1 contract and test rollback before any future layout change.
 4. **Approval scope.** Design actor, target, expiration and revocation before real tools.
 
 For each handoff record the branch and SHA, task, changed paths, commands and results, open risks, decisions needed and next reproducible action. Keep transient details in the PR. Update this file when the project baseline changes.

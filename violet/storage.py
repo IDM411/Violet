@@ -2,6 +2,7 @@
 import json
 import sqlite3
 import uuid
+import time
 from contextlib import contextmanager
 from datetime import datetime, timezone
 
@@ -10,26 +11,62 @@ TERMINAL = {"succeeded", "failed", "timed_out", "cancelled", "interrupted", "den
 def now():
     return datetime.now(timezone.utc).isoformat()
 
-class Store:
-    def __init__(self, path):
-        self.path = str(path)
-        with self.tx() as db:
-            db.executescript("""
-            CREATE TABLE IF NOT EXISTS tasks (
+SCHEMA = """
+            CREATE TABLE tasks (
               id TEXT PRIMARY KEY, workflow TEXT NOT NULL, payload TEXT NOT NULL,
               priority INTEGER NOT NULL, status TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
               retries INTEGER NOT NULL, timeout REAL NOT NULL, approved INTEGER NOT NULL DEFAULT 0,
               cancel_requested INTEGER NOT NULL DEFAULT 0, result TEXT, created TEXT NOT NULL
             );
-            CREATE TABLE IF NOT EXISTS events (
+            CREATE TABLE events (
               seq INTEGER PRIMARY KEY AUTOINCREMENT, task_id TEXT NOT NULL REFERENCES tasks(id),
               at TEXT NOT NULL, kind TEXT NOT NULL, detail TEXT NOT NULL
             );
-            CREATE INDEX IF NOT EXISTS tasks_queue ON tasks(status, priority DESC, created);
-            """)
+            CREATE INDEX tasks_queue ON tasks(status, priority DESC, created);
+            """
+VERSION = 1
+
+
+def schema_objects(db):
+    rows = db.execute("SELECT name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'")
+    return {name: " ".join(sql.split()) for name, sql in rows}
+
+
+def check_schema(db):
+    version = db.execute("PRAGMA user_version").fetchone()[0]
+    if version not in (0, VERSION):
+        raise ValueError("Unsupported database schema version")
+    objects = schema_objects(db)
+    # Only adopt the precise DDL shipped by the unversioned prototype.
+    expected = {statement.split()[2]: " ".join(statement.split())
+                for statement in SCHEMA.split(";") if statement.strip()}
+    if objects != expected and (version or objects):
+        raise ValueError("Incompatible database schema. Preserve the file and use a fresh database.")
+    return version, bool(objects)
+
+
+class Store:
+    busy_seconds = 10
+
+    def __init__(self, path):
+        self.path = str(path)
+        with self.tx(read=True) as db:
+            if check_schema(db)[0] == VERSION:
+                return
+        with self.tx() as db:
+            version, populated = check_schema(db)
+            if version == VERSION:
+                return
+            if not populated:
+                for statement in SCHEMA.split(";"):
+                    if statement.strip():
+                        db.execute(statement)
+            db.execute(f"PRAGMA user_version={VERSION}")
+            check_schema(db)
+
     @contextmanager
     def tx(self, *, read=False):
-        db = sqlite3.connect(self.path, timeout=10)
+        db = sqlite3.connect(self.path, timeout=self.busy_seconds)
         db.row_factory = sqlite3.Row
         try:
             db.execute("PRAGMA foreign_keys=ON")
@@ -112,6 +149,17 @@ class Store:
             self.event(db, task_id, "progress", {"message": message[:120]})
 
     def finish(self, task_id, status, result=None):
+        for attempt in range(3):
+            try:
+                return self._finish_once(task_id, status, result)
+            except sqlite3.OperationalError as exc:
+                if getattr(exc, "sqlite_errorcode", 0) & 255 not in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+                    raise
+                if attempt == 2:
+                    raise RuntimeError("Database busy. Release the writer and restart the worker for recovery.") from exc
+                time.sleep(0.05 * (attempt + 1))
+
+    def _finish_once(self, task_id, status, result):
         with self.tx() as db:
             row = db.execute("SELECT * FROM tasks WHERE id=? AND status='running'", (task_id,)).fetchone()
             if not row:

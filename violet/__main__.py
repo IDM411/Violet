@@ -1,6 +1,7 @@
 """Trusted local operator CLI; no model-selected commands."""
 import argparse
 import json
+import sqlite3
 from .engine import Violet
 
 def main():
@@ -20,6 +21,17 @@ def main():
         sub.add_parser(name).add_argument("id")
     sub.add_parser("demo")
     args = p.parse_args()
+    try:
+        dispatch(args)
+    except KeyError:
+        p.error("Unknown task ID")
+    except (ValueError, RuntimeError) as exc:
+        p.error(str(exc))
+    except sqlite3.Error:
+        p.error("Database unavailable. Check the path and locks before restarting.")
+
+
+def dispatch(args):
     v = Violet(args.db)
     if args.command == "submit":
         result = {"id": v.submit(args.description, workflow=args.workflow, scenario=args.scenario,

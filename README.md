@@ -55,3 +55,9 @@ The database is local and ignored by Git. Use only synthetic task descriptions; 
 ## Continuing development
 
 Start with [current state](docs/STATUS.md), [stage gates](docs/STAGES.md) and the [contribution guide](CONTRIBUTING.md). Claude can start at [CLAUDE.md](CLAUDE.md). See the [threat model](docs/THREATS.md) before expanding permissions.
+
+## Database recovery
+
+Stop workers and back up the closed database before upgrading. Version 1 automatically marks matching unversioned Phase 0 databases without rewriting task or event rows. Other layouts and unknown versions are rejected. Preserve incompatible files and select a fresh path with --db. To roll back, stop all clients and restore the closed backup alongside the original code.
+
+When finalization encounters SQLite busy or locked errors, Violet tries the transaction up to three times with a 10-second SQLite busy timeout per connection. This wait can exceed the cooperative task deadline. If writing remains impossible, release the competing writer and run the worker again. Recovery marks abandoned work interrupted or cancelled and then processes other queued work. Inspect history before manually resubmitting. Earlier checkpoint writes can also fail during prolonged contention.

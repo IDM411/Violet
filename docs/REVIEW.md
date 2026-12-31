@@ -8,10 +8,10 @@
 | M1 | Persist completed delegation before summary. Retry summary from saved evidence across worker runs. Interrupted tasks still require manual inspection. |
 | M2 | Cap mock summary at 4096 characters and keep the original evidence. |
 | M3 | Reserve denied for PolicyDenied. Ordinary OS permission errors follow failure handling. |
-| M4 | Deferred reads allow a reserved writer. Extended write contention can still abort a worker. Treat as unfinished for 0.1 and inspect interrupted work before resubmission. |
+| M4 | Existing v1 databases open without a write transaction. Finalization retries only the storage transaction. Persistent contention requires operator recovery. See README. |
 | M5 | Approval covers the simulation and retries. Require scoped, expiring authorization before real operations. |
-| M6 | Keep disposable databases for Phase 0. Version checks and upgrades precede durable personal data. |
+| M6 | Version 1 adopts matching legacy databases transactionally. Reject unsupported layouts and versions. |
 | M7 | Keep the two fixed steps for simulation. Separate simulation controls and introduce immutable execution context before live adapters. |
 | M8 | Cooperative checkpoints only. Require isolated termination before untrusted execution. |
 
-Track retention, CLI errors and CI pinning in 0.1. Revisit fairness before multiple projects. Logs remain mutable by the local operator. License choice remains with the owner.
+CLI reports unknown IDs without tracebacks (L3). Track retention and CI pinning in 0.1. Revisit fairness before multiple projects. Logs remain mutable by the local operator. License choice remains with the owner.
