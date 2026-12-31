@@ -51,3 +51,7 @@ The review workflow demonstrates an explicit local operator approval gate. Cance
 - [Validation](VALIDATION.md): local evidence and CI scope.
 
 The database is local and ignored by Git. Use only synthetic task descriptions; never store secrets or proprietary employer data. Do not use this prototype to run untrusted code or grant access to personal systems.
+
+## Continuing development
+
+Start with [current state](docs/STATUS.md), [stage gates](docs/STAGES.md) and the [contribution guide](CONTRIBUTING.md). Claude can start at [CLAUDE.md](CLAUDE.md). See the [threat model](docs/THREATS.md) before expanding permissions.

@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+*.db
+*.db-*
+*.db.worker-lock*
+*.sqlite*
+.env
+.env.*
+.coverage
+dist/
+build/
