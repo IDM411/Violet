@@ -17,6 +17,22 @@ class ReviewTests(unittest.TestCase):
         self.agent.execute.return_value = AgentResult("completed", "proof")
         self.v = Violet(self.path, agent=self.agent)
 
+    def test_timeout_retry_budget(self):
+        self.agent.execute.side_effect = TimeoutError
+        task = self.v.submit("synthetic timeout", retries=1)
+        self.v.run(1)
+        first = self.v.store.get(task)
+        self.assertEqual((first["status"], first["attempts"]), ("queued", 1))
+
+        worker = Violet(self.path, agent=self.agent)
+        worker.run()
+        final = worker.store.get(task)
+        self.assertEqual((final["status"], final["attempts"]), ("timed_out", 2))
+        self.assertEqual(self.agent.execute.call_count, 2)
+        transitions = [e["kind"] for e in worker.store.history(task)
+                       if e["kind"] in {"timed_out", "retry_queued"}]
+        self.assertEqual(transitions, ["timed_out", "retry_queued", "timed_out"])
+
     def test_failed_and_unknown_outcomes(self):
         for outcome in ("failed", "unexpected"):
             with self.subTest(outcome=outcome):
