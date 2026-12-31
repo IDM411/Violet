@@ -15,3 +15,7 @@ Linux Python 3.12 passed 21 tests including five review regressions. The origina
 ## Storage revision
 
 Linux Python 3.12 passed 28 tests. A separate check upgraded a copy of an original unversioned demo database and compared all 12 event rows before and after. Contention tests use real SQLite reserved locks with shortened busy timeouts.
+
+## Merged Phase 0 baseline
+
+At 07aa378, 33 tests and the demo passed on Linux with Python 3.13; the suite also passed with 3.11 and 3.12. Separate checks stopped a worker before and after each database commit in two scenarios (104 points): databases passed SQLite's integrity check and interrupted work was not replayed. Windows is covered by GitHub Actions only.
