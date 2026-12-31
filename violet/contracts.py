@@ -29,7 +29,7 @@ class CodingAgent(Protocol):
 
 class MockAI:
     def summarize(self, request: SummaryRequest) -> SummaryResult:
-        return SummaryResult(f"Simulated task: {request.outcome}. Evidence: {request.evidence}")
+        return SummaryResult(f"Simulated task: {request.outcome}. Evidence: {request.evidence}"[:4096])
 
 class SimulatedAgent:
     def execute(self, request: DevelopmentRequest, checkpoint: Callable[[str], None]) -> AgentResult:

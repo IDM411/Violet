@@ -182,5 +182,11 @@ with worker_lock(v.store.path):
         self.assertEqual((row["status"], row["attempts"]), ("failed", 2))
         self.assertEqual(row["result"], {"outcome": "failed", "evidence": "tests broke"})
 
+    def test_maximum_length_evidence_succeeds(self):
+        v = Violet(self.path, agent=FixedAgent(evidence="e" * 4096))
+        task = v.submit("x")
+        v.run()
+        self.assertEqual(v.store.get(task)["status"], "succeeded")
+
 if __name__ == "__main__":
     unittest.main()
