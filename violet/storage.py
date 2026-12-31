@@ -113,13 +113,17 @@ class Store:
         with self.tx() as db:
             n = db.execute("UPDATE tasks SET approved=1,status='queued' WHERE id=? AND status='awaiting_approval'", (task_id,)).rowcount
             if not n:
+                if db.execute("SELECT 1 FROM tasks WHERE id=?", (task_id,)).fetchone() is None:
+                    raise KeyError(task_id)
                 raise ValueError("Task is not awaiting approval")
             self.event(db, task_id, "approved", {"actor": "local operator"})
 
     def cancel(self, task_id):
         with self.tx() as db:
             row = db.execute("SELECT status FROM tasks WHERE id=?", (task_id,)).fetchone()
-            if not row or row["status"] in TERMINAL:
+            if row is None:
+                raise KeyError(task_id)
+            if row["status"] in TERMINAL:
                 return False
             status = "running" if row["status"] == "running" else "cancelled"
             db.execute("UPDATE tasks SET cancel_requested=1,status=? WHERE id=?", (status, task_id))

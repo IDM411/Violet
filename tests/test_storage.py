@@ -1,3 +1,4 @@
+import json
 import sqlite3
 import subprocess
 import sys
@@ -87,9 +88,26 @@ class StorageTests(unittest.TestCase):
         self.assertEqual((row["status"], row["attempts"]), ("interrupted", 1))
         self.assertEqual(row["result"]["outcome"], "completed")
 
+    def test_cli_cancel_finished_task(self):
+        v = Violet(self.path)
+        task = v.submit("synthetic")
+        v.run()
+        history = v.store.history(task)
+        result = subprocess.run(
+            [sys.executable, "-m", "violet", "--db", str(self.path), "cancel", task],
+            capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(json.loads(result.stdout), {"cancel_requested": False})
+        self.assertEqual(v.store.history(task), history)
+
     def test_cli_unknown_id(self):
+        for command in ("status", "history", "cancel", "approve"):
+            with self.subTest(command=command):
+                self.assert_unknown_id(command)
+
+    def assert_unknown_id(self, command):
         result = subprocess.run([sys.executable, "-m", "violet", "--db", str(self.path),
-                                 "status", "nope"], capture_output=True, text=True, timeout=10)
+                                 command, "nope"], capture_output=True, text=True, timeout=10)
         self.assertEqual(result.returncode, 2)
         self.assertIn("Unknown task ID", result.stderr)
         self.assertNotIn("Traceback", result.stderr)
