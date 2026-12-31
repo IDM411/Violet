@@ -7,7 +7,7 @@ import sqlite3
 import time
 from .contracts import (DevelopmentRequest, AgentResult, SummaryRequest, SummaryResult,
                         MockAI, SimulatedAgent, Registry, Tool, validate)
-from .policy import Policy
+from .policy import Policy, PolicyDenied
 from .storage import Store
 
 class Cancelled(Exception):
@@ -102,7 +102,7 @@ class Violet:
             self.store.finish(task_id, "cancelled")
         except TimeoutError:
             self.store.finish(task_id, "timed_out")
-        except PermissionError:
+        except PolicyDenied:
             self.store.finish(task_id, "denied")
         except Exception as exc:
             # Never log arbitrary exception messages, which may contain secrets.

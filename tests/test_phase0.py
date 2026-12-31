@@ -188,5 +188,16 @@ with worker_lock(v.store.path):
         v.run()
         self.assertEqual(v.store.get(task)["status"], "succeeded")
 
+    def test_adapter_permission_error_is_a_failure(self):
+        class Blocked:
+            def execute(self, request, checkpoint):
+                raise PermissionError("file not readable")
+        v = Violet(self.path, agent=Blocked())
+        task = v.submit("x", retries=1)
+        v.run()
+        row = v.store.get(task)
+        self.assertEqual((row["status"], row["attempts"]), ("failed", 2))
+        self.assertEqual(row["result"], {"error_type": "PermissionError"})
+
 if __name__ == "__main__":
     unittest.main()

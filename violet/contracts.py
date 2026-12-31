@@ -1,6 +1,7 @@
 """Replaceable inference, delegation, and tool interfaces."""
 from dataclasses import dataclass, fields
 from typing import Protocol, Callable, TypeVar, Generic
+from .policy import PolicyDenied
 
 @dataclass(frozen=True)
 class DevelopmentRequest:
@@ -78,7 +79,7 @@ class Registry:
         from dataclasses import asdict
         authorize(name)
         if name not in self._tools:
-            raise PermissionError("Unknown tool")
+            raise PolicyDenied("Unknown tool")
         tool = self._tools[name]
         request = validate(tool.input_schema, payload)
         checkpoint("tool:" + name)
