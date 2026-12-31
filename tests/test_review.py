@@ -61,3 +61,25 @@ class ReviewTests(unittest.TestCase):
         self.addCleanup(db.close)
         db.execute("BEGIN IMMEDIATE")
         self.assertEqual(self.v.store.get(task)["status"], "queued")
+
+    def test_resumed_checkpoint_failure_keeps_evidence(self):
+        for error in (sqlite3.OperationalError, TimeoutError):
+            with self.subTest(error=error):
+                agent = Mock()
+                agent.execute.return_value = AgentResult("completed", "proof")
+                provider = Mock()
+                provider.summarize.side_effect = RuntimeError("synthetic failure")
+                first = Violet(self.path, agent=agent, provider=provider)
+                task = first.submit("example", retries=2)
+                first.run(1)
+
+                second = Violet(self.path, agent=agent)
+                second.store.progress = Mock(side_effect=error)
+                second.run(1)
+                saved = second.store.get(task)["result"] or {}
+
+                Violet(self.path, agent=agent).run(1)
+                final = first.store.get(task)
+                self.assertEqual((saved.get("outcome"), saved.get("evidence"),
+                                  agent.execute.call_count, final["status"], final["attempts"]),
+                                 ("completed", "proof", 1, "succeeded", 3))

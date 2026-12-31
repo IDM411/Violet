@@ -96,10 +96,12 @@ class Violet:
         previous = task["result"] or {}
         evidence = {}
         try:
-            checkpoint("workflow started")
-            authorize("delegate")
+            # Keep completed work even if the first progress write fails.
             if previous.get("outcome") == "completed":
                 evidence = {key: previous[key] for key in ("outcome", "evidence")}
+            checkpoint("workflow started")
+            authorize("delegate")
+            if evidence:
                 checkpoint("resuming summary")
             else:
                 evidence = self.registry.invoke("delegate", task["payload"], authorize, checkpoint)
