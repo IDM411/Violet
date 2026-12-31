@@ -89,6 +89,7 @@ class Violet:
         def authorize(tool):
             self.policy.authorize(task["workflow"], tool, bool(task["approved"]))
 
+        evidence = None
         try:
             checkpoint("workflow started")
             evidence = self.registry.invoke("delegate", task["payload"], authorize, checkpoint)
@@ -106,4 +107,4 @@ class Violet:
             self.store.finish(task_id, "denied")
         except Exception as exc:
             # Never log arbitrary exception messages, which may contain secrets.
-            self.store.finish(task_id, "failed", {"error_type": type(exc).__name__})
+            self.store.finish(task_id, "failed", {**(evidence or {}), "error_type": type(exc).__name__})

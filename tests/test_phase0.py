@@ -199,5 +199,16 @@ with worker_lock(v.store.path):
         self.assertEqual((row["status"], row["attempts"]), ("failed", 2))
         self.assertEqual(row["result"], {"error_type": "PermissionError"})
 
+    def test_summary_failure_keeps_evidence(self):
+        class Broken:
+            def summarize(self, request):
+                raise RuntimeError("secret detail")
+        v = Violet(self.path, agent=FixedAgent(), provider=Broken())
+        task = v.submit("x")
+        v.run()
+        row = v.store.get(task)
+        self.assertEqual(row["status"], "failed")
+        self.assertEqual(row["result"], {"outcome": "completed", "evidence": "ok", "error_type": "RuntimeError"})
+
 if __name__ == "__main__":
     unittest.main()
