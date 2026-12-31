@@ -103,9 +103,11 @@ class StorageTests(unittest.TestCase):
     def test_cli_unknown_id(self):
         for command in ("status", "history", "cancel", "approve"):
             with self.subTest(command=command):
-                result = subprocess.run(
-                    [sys.executable, "-m", "violet", "--db", str(self.path), command, "nope"],
-                    capture_output=True, text=True, timeout=10)
-                self.assertEqual(result.returncode, 2)
-                self.assertIn("Unknown task ID", result.stderr)
-                self.assertNotIn("Traceback", result.stderr)
+                self.assert_unknown_id(command)
+
+    def assert_unknown_id(self, command):
+        result = subprocess.run([sys.executable, "-m", "violet", "--db", str(self.path),
+                                 command, "nope"], capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("Unknown task ID", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
