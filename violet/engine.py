@@ -92,6 +92,9 @@ class Violet:
         try:
             checkpoint("workflow started")
             evidence = self.registry.invoke("delegate", task["payload"], authorize, checkpoint)
+            if evidence["outcome"] != "completed":
+                self.store.finish(task_id, "failed", evidence)
+                return
             summary = self.registry.invoke("summarize", evidence, authorize, checkpoint)
             checkpoint("workflow validated")
             self.store.finish(task_id, "succeeded", {**evidence, **summary})

@@ -11,6 +11,13 @@ from violet.contracts import DevelopmentRequest, AgentResult, MockAI, SummaryReq
 from violet.engine import Violet, worker_lock
 from violet.policy import Policy
 
+class FixedAgent:
+    def __init__(self, outcome="completed", evidence="ok"):
+        self.result = AgentResult(outcome, evidence)
+
+    def execute(self, request, checkpoint):
+        return self.result
+
 class Phase0Tests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -166,6 +173,14 @@ with worker_lock(v.store.path):
         cli("run")
         self.assertEqual(cli("status", task)["status"], "succeeded")
         self.assertEqual(cli("history", task)[-1]["kind"], "succeeded")
+
+    def test_unsuccessful_outcome_fails_and_keeps_evidence(self):
+        v = Violet(self.path, agent=FixedAgent("failed", "tests broke"))
+        task = v.submit("x", retries=1)
+        v.run()
+        row = v.store.get(task)
+        self.assertEqual((row["status"], row["attempts"]), ("failed", 2))
+        self.assertEqual(row["result"], {"outcome": "failed", "evidence": "tests broke"})
 
 if __name__ == "__main__":
     unittest.main()
