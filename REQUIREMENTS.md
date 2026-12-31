@@ -7,7 +7,7 @@
 | P0-03 | Persistent SQLite queue | test_full_workflow_restart, test_cli_across_processes |
 | P0-04 | Priorities, statuses, retries, deadlines, cancellation, history | test_priority_and_bounded_worker, test_failure_and_retry_history, test_timeout, test_cancel_queued, test_cancel_running |
 | P0-05 | Simulated coding agent and checkpoints | test_full_workflow_restart |
-| P0-06 | Independent default-deny policy and approval | test_unknown_workflow_denied, test_unknown_tool_denied_before_handler, test_approval_gate_persists, test_prompt_text_cannot_grant_permission |
+| P0-06 | Independent default-deny policy and approval | test_unknown_workflow_denied, test_unknown_tool_denied_before_handler, test_approval_gate_persists, test_prompt_text_cannot_grant_permission, test_queued_review_without_approval, test_workflow_unregistered_after_submission |
 | P0-07 | Workflow delegate -> summarize | test_full_workflow_restart |
 | P0-08 | Structured execution audit and evidence | test_full_workflow_restart, test_failure_and_retry_history |
 | P0-09 | Interrupted execution | test_killed_worker_recovery, test_worker_exclusion |
