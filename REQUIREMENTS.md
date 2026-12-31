@@ -10,7 +10,7 @@
 | P0-06 | Independent default-deny policy and approval | test_unknown_workflow_denied, test_unknown_tool_denied_before_handler, test_approval_gate_persists, test_prompt_text_cannot_grant_permission, test_queued_review_without_approval, test_workflow_unregistered_after_submission |
 | P0-07 | Workflow delegate -> summarize | test_full_workflow_restart |
 | P0-08 | Structured execution audit and evidence | test_full_workflow_restart, test_failure_and_retry_history |
-| P0-09 | Interrupted execution | test_killed_worker_recovery, test_worker_exclusion |
+| P0-09 | Interrupted execution | test_killed_worker_recovery, test_cancel_before_worker_exit, test_worker_exclusion |
 | P0-10 | Resource bounds | test_schema_and_resource_validation, test_timeout |
 | P0-11 | Windows/Linux and Python 3.11/3.12 | CI matrix; local Linux 3.12 run; remote matrix must be checked |
 

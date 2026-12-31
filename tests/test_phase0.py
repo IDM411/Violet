@@ -113,21 +113,33 @@ class Phase0Tests(unittest.TestCase):
         self.assertEqual(self.v.store.get(task)["status"], "cancelled")
 
     def test_killed_worker_recovery(self):
-        task = self.v.submit("interrupted", scenario="slow")
+        self.check_worker_exit("interrupted")
+
+    def test_cancel_before_worker_exit(self):
+        self.check_worker_exit("cancelled")
+
+    def check_worker_exit(self, expected):
+        task = self.v.submit("interrupted", scenario="slow", retries=2)
         # Claim while owning the worker lock, then terminate immediately without cleanup.
         script = """import os, sys
 from violet.engine import Violet, worker_lock
 v = Violet(sys.argv[1])
 with worker_lock(v.store.path):
-    v.store.claim()
+    task = v.store.claim()
+    if sys.argv[2] == "cancelled":
+        v.store.cancel(task)
     os._exit(17)
 """
-        result = subprocess.run([sys.executable, "-c", script, str(self.path)], timeout=10)
+        result = subprocess.run([sys.executable, "-c", script, str(self.path), expected], timeout=10)
         self.assertEqual(result.returncode, 17)
         self.assertEqual(self.v.store.get(task)["status"], "running")
         Violet(self.path).run()
-        self.assertEqual(self.v.store.get(task)["status"], "interrupted")
-        self.assertIn("interrupted", self.kinds(task))
+        row = self.v.store.get(task)
+        self.assertEqual((row["status"], row["attempts"]), (expected, 1))
+        self.assertEqual(self.kinds(task)[-1], expected)
+        if expected == "cancelled":
+            self.assertEqual(self.kinds(task)[-2], "cancel_requested")
+            self.assertNotIn("interrupted", self.kinds(task))
 
     def test_worker_exclusion(self):
         with worker_lock(self.path):
