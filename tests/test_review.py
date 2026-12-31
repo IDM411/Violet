@@ -99,3 +99,23 @@ class ReviewTests(unittest.TestCase):
                 self.assertEqual((saved.get("outcome"), saved.get("evidence"),
                                   agent.execute.call_count, final["status"], final["attempts"]),
                                  ("completed", "proof", 1, "succeeded", 3))
+
+    def test_cancellation_before_final_commit(self):
+        task = self.v.submit("synthetic late cancellation", retries=1)
+        operator = Violet(self.path)
+        finish = self.v.store.finish
+
+        def cancel_then_finish(task_id, status, result):
+            self.assertEqual(status, "succeeded")
+            self.assertTrue(operator.store.cancel(task_id))
+            finish(task_id, status, result)
+
+        self.v.store.finish = cancel_then_finish
+        self.v.run()
+        row = operator.store.get(task)
+        self.assertEqual((row["status"], row["attempts"], row["result"]),
+                         ("cancelled", 1, None))
+        events = [event["kind"] for event in operator.store.history(task)]
+        self.assertEqual(events[-2:], ["cancel_requested", "cancelled"])
+        self.assertNotIn("succeeded", events)
+        self.assertNotIn("retry_queued", events)
