@@ -1,0 +1,63 @@
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import Mock
+
+from violet.contracts import AgentResult
+from violet.engine import Violet
+
+
+class ReviewTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.path = Path(temp.name) / "review.db"
+        self.agent = Mock()
+        self.agent.execute.return_value = AgentResult("completed", "proof")
+        self.v = Violet(self.path, agent=self.agent)
+
+    def test_failed_and_unknown_outcomes(self):
+        for outcome in ("failed", "unexpected"):
+            with self.subTest(outcome=outcome):
+                self.agent.execute.return_value = AgentResult(outcome, "tests broke")
+                task = self.v.submit("example", retries=1)
+                self.v.run()
+                row = self.v.store.get(task)
+                self.assertEqual((row["status"], row["attempts"]), ("failed", 2))
+                self.assertEqual(row["result"]["evidence"], "tests broke")
+
+    def test_summary_retry_after_restart(self):
+        provider = Mock()
+        provider.summarize.side_effect = RuntimeError("private")
+        v = Violet(self.path, agent=self.agent, provider=provider)
+        task = v.submit("example", retries=2)
+        v.run(2)
+        row = v.store.get(task)
+        self.assertEqual(row["result"]["evidence"], "proof")
+        self.assertNotIn("private", str(v.store.history(task)))
+        self.v.run()
+        self.assertEqual(self.v.store.get(task)["status"], "succeeded")
+        self.agent.execute.assert_called_once()
+
+    def test_maximum_evidence(self):
+        self.agent.execute.return_value = AgentResult("completed", "x" * 4096)
+        task = self.v.submit("example")
+        self.v.run()
+        result = self.v.store.get(task)["result"]
+        self.assertEqual(len(result["evidence"]), 4096)
+        self.assertLessEqual(len(result["summary"]), 4096)
+
+    def test_adapter_permission_error(self):
+        self.agent.execute.side_effect = PermissionError("private")
+        task = self.v.submit("example", retries=1)
+        self.v.run()
+        row = self.v.store.get(task)
+        self.assertEqual((row["status"], row["attempts"]), ("failed", 2))
+
+    def test_read_during_writer(self):
+        task = self.v.submit("example")
+        db = sqlite3.connect(self.path)
+        self.addCleanup(db.close)
+        db.execute("BEGIN IMMEDIATE")
+        self.assertEqual(self.v.store.get(task)["status"], "queued")

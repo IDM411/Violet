@@ -7,3 +7,7 @@ Executed locally on Linux, Python 3.12.16:
 The integration tests launch separate CLI processes and forcibly terminate a child process after it claims a task (exit 17); the next worker records interrupted state. Timeout and running cancellation are cooperative, not hard process termination. No real AI or coding changes were performed.
 
 GitHub Actions is configured for Windows/Linux × Python 3.11/3.12. Its results are not asserted here; inspect the Actions run after publishing. See SECURITY.md for limitations.
+
+## First review revision
+
+Linux Python 3.12 passed 21 tests including five review regressions. The original outcome test failed for both failed and unknown values before the fix. Remote checks are revision specific.

@@ -17,3 +17,7 @@
 Nonfunctional: offline operation, no third-party runtime dependency, no arbitrary execution or network, small replaceable interfaces, approval for new capabilities, documented limitations. No hardware or model integration is required to pass Phase 0.
 
 Later phases require separate acceptance matrices. Do not claim requirements beyond tested evidence.
+
+## First review regression requirements
+
+See tests/test_review.py and [review decisions](docs/REVIEW.md). Only completed delegation can succeed. A summary retry must reuse persisted evidence, including after reopening the database. Preserve full valid evidence while bounding mock summaries. Distinguish OS errors from policy refusal. A reserved writer must permit status reads.

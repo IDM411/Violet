@@ -28,12 +28,12 @@ class Store:
             CREATE INDEX IF NOT EXISTS tasks_queue ON tasks(status, priority DESC, created);
             """)
     @contextmanager
-    def tx(self):
+    def tx(self, *, read=False):
         db = sqlite3.connect(self.path, timeout=10)
         db.row_factory = sqlite3.Row
         try:
             db.execute("PRAGMA foreign_keys=ON")
-            db.execute("BEGIN IMMEDIATE")
+            db.execute("BEGIN" if read else "BEGIN IMMEDIATE")
             yield db
             db.commit()
         except BaseException:
@@ -57,7 +57,7 @@ class Store:
         return task_id
 
     def get(self, task_id):
-        with self.tx() as db:
+        with self.tx(read=True) as db:
             row = db.execute("SELECT * FROM tasks WHERE id=?", (task_id,)).fetchone()
             if row is None:
                 raise KeyError(task_id)
@@ -68,7 +68,7 @@ class Store:
 
     def history(self, task_id):
         self.get(task_id)
-        with self.tx() as db:
+        with self.tx(read=True) as db:
             return [dict(row, detail=json.loads(row["detail"])) for row in db.execute(
                 "SELECT * FROM events WHERE task_id=? ORDER BY seq", (task_id,))]
 
@@ -100,6 +100,12 @@ class Store:
             db.execute("UPDATE tasks SET status='running',attempts=attempts+1 WHERE id=?", (task_id,))
             self.event(db, task_id, "started", {"attempt": row["attempts"]+1})
             return task_id
+
+    def checkpoint_result(self, task_id, evidence):
+        with self.tx() as db:
+            db.execute("UPDATE tasks SET result=? WHERE id=? AND status='running'",
+                       (json.dumps(evidence), task_id))
+            self.event(db, task_id, "delegated", evidence)
 
     def progress(self, task_id, message):
         with self.tx() as db:

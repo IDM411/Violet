@@ -7,7 +7,7 @@ import sqlite3
 import time
 from .contracts import (DevelopmentRequest, AgentResult, SummaryRequest, SummaryResult,
                         MockAI, SimulatedAgent, Registry, Tool, validate)
-from .policy import Policy
+from .policy import Policy, PolicyDenied
 from .storage import Store
 
 class Cancelled(Exception):
@@ -55,7 +55,7 @@ class Violet:
         try:
             rule = self.policy.workflow(workflow)
             status = "awaiting_approval" if rule.approval_required else "queued"
-        except PermissionError:
+        except PolicyDenied:
             status = "denied"
         return self.store.submit(workflow, payload, priority, retries, timeout, status)
 
@@ -89,18 +89,31 @@ class Violet:
         def authorize(tool):
             self.policy.authorize(task["workflow"], tool, bool(task["approved"]))
 
+        previous = task["result"] or {}
+        evidence = {}
         try:
             checkpoint("workflow started")
-            evidence = self.registry.invoke("delegate", task["payload"], authorize, checkpoint)
+            authorize("delegate")
+            if previous.get("outcome") == "completed":
+                evidence = {key: previous[key] for key in ("outcome", "evidence")}
+                checkpoint("resuming summary")
+            else:
+                evidence = self.registry.invoke("delegate", task["payload"], authorize, checkpoint)
+                if evidence["outcome"] != "completed":
+                    if evidence["outcome"] != "failed":
+                        evidence["error_type"] = "InvalidOutcome"
+                    self.store.finish(task_id, "failed", evidence)
+                    return
+                self.store.checkpoint_result(task_id, evidence)
             summary = self.registry.invoke("summarize", evidence, authorize, checkpoint)
             checkpoint("workflow validated")
-            self.store.finish(task_id, "succeeded", {**evidence, **summary})
+            status, result = "succeeded", {**evidence, **summary}
         except Cancelled:
-            self.store.finish(task_id, "cancelled")
+            status, result = "cancelled", None
         except TimeoutError:
-            self.store.finish(task_id, "timed_out")
-        except PermissionError:
-            self.store.finish(task_id, "denied")
+            status, result = "timed_out", evidence or None
+        except PolicyDenied:
+            status, result = "denied", None
         except Exception as exc:
-            # Never log arbitrary exception messages, which may contain secrets.
-            self.store.finish(task_id, "failed", {"error_type": type(exc).__name__})
+            status, result = "failed", {**evidence, "error_type": type(exc).__name__}
+        self.store.finish(task_id, status, result)
