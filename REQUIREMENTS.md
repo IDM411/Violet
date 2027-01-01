@@ -11,7 +11,7 @@
 | P0-07 | Workflow delegate -> summarize | test_full_workflow_restart |
 | P0-08 | Structured execution audit and evidence | test_full_workflow_restart, test_failure_and_retry_history |
 | P0-09 | Interrupted execution | test_killed_worker_recovery, test_worker_exclusion |
-| P0-10 | Resource bounds | test_schema_and_resource_validation, test_timeout |
+| P0-10 | Resource bounds | test_schema_and_resource_validation, test_timeout, test_step_limit |
 | P0-11 | Windows/Linux and Python 3.11/3.12 | CI matrix; local Linux 3.12 run; remote matrix must be checked |
 
 Nonfunctional: offline operation, no third-party runtime dependency, no arbitrary execution or network, small replaceable interfaces, approval for new capabilities, documented limitations. No hardware or model integration is required to pass Phase 0.

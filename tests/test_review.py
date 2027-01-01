@@ -119,3 +119,19 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(events[-2:], ["cancel_requested", "cancelled"])
         self.assertNotIn("succeeded", events)
         self.assertNotIn("retry_queued", events)
+
+    def test_step_limit(self):
+        def excessive_progress(request, checkpoint):
+            for _ in range(600):
+                checkpoint("synthetic progress")
+            return AgentResult("completed", "unexpected")
+
+        self.agent.execute.side_effect = excessive_progress
+        task = self.v.submit("checkpoint budget", timeout=30)
+        self.v.run()
+        row = self.v.store.get(task)
+        self.assertEqual(row["status"], "failed")
+        self.assertEqual(row["result"], {"error_type": "LimitExceeded"})
+        events = self.v.store.history(task)
+        self.assertEqual(sum(e["kind"] == "progress" for e in events), 512)
+        self.assertNotIn("delegated", [e["kind"] for e in events])
