@@ -23,13 +23,13 @@ Propose `llama-server` behind `AIProvider`, called with the standard library usi
 
 Proposed settings: `--host 127.0.0.1`, `--api-key-file`, `--offline`, `--no-ui`, `--no-slots`, `--parallel 1`, a fixed `--ctx-size` and a local model file. Do not use `--tools`, `--agent`, `--sleep-idle-seconds`, the MCP proxy or RPC.
 
-Consequences: the provider contract needs a deadline and cancellation check first. Output that matches a JSON schema can still be false. Model files are untrusted input to a native parser, so use a known source and record the hash and license.
+Consequences: the provider contract needs calls that can be stopped first (ADR 0005). Output that matches a JSON schema can still be false. Model files are untrusted input to a native parser, so use a known source and record the hash and license.
 
 ## Verification and reversal
 
 1. Against recorded replies: valid, malformed, truncated, oversized, slow, wrong model and refused connection.
-2. Before the pilot, confirm the chosen build contains fixes for the advisories listed in the evaluation. Their fixed versions were not established.
+2. Before the pilot, choose build b11393, v0.6.0 or newer, which fixes CVE-2026-107183. Check again for newer advisories. No fix was named for CVE-2026-43632, so leave `--sleep-idle-seconds` unset.
 3. On the owner's hardware: cold start, median and p95 latency, peak VRAM and valid-response rate on a fixed prompt set, compared with limits agreed beforehand.
 4. With the network disabled, the same results and no outbound attempts.
 
-Reverse by selecting MockAI or another OpenAI-compatible server. No database change is involved. Reconsider if no fixed build is available, if 8 GB is not enough, or if targets are missed.
+Reverse by selecting MockAI or another OpenAI-compatible server. No database change is involved. Reconsider if 8 GB is not enough, or if targets are missed.

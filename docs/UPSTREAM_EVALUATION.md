@@ -2,7 +2,7 @@
 
 Status: ADR 0001 accepted, the rest proposed and awaiting independent Codex review | Evidence date: 2027-01-01 | Base: `main` at `07aa378`
 
-This document changes no code, dependency, permission or phase gate. No integration here is approved for installation. Each "adopt" below means "propose a pilot when its phase opens and the owner agrees".
+This document changes no runtime code, dependency, permission or phase gate. No integration here is approved for installation. Each "adopt" below means "propose a pilot when its phase opens and the owner agrees".
 
 ## Summary
 
@@ -78,8 +78,8 @@ Found while checking how each candidate would fit `violet/contracts.py` and `vio
 
 | Current behavior | Why it blocks real adapters | Smallest change to propose |
 |---|---|---|
-| `summarize` receives no checkpoint callback | A slow model call cannot be cancelled and can outlast its deadline | Give provider calls a deadline and a cancellation check |
-| Handlers run inside the worker process | A stalled or hostile adapter has the operator's permissions and cannot be killed | Killable child process, required by SECURITY.md before real delegation |
+| `summarize` receives no checkpoint callback | A slow model call cannot be cancelled and can outlast its deadline. Reproduced: a 2-second call finished under a 0.1-second timeout | Calls that Violet can stop, proposed in [ADR 0005](decisions/0005-adapter-call-contract.md) |
+| Handlers run inside the worker process | A stalled or hostile adapter has the operator's permissions and cannot be killed | Killable child process, also in ADR 0005. Full isolation is still required before real delegation |
 | Task timeout is capped at 30 seconds | A cold model load or coding task may take longer | Separate limits for each adapter, chosen from measurements |
 | Every field is a string of 1 to 4096 characters | Diffs, transcripts and audio do not fit | Store artifacts separately and pass a bounded reference with a hash |
 | `scenario` accepts only simulation values | Real requests would carry simulation controls | Separate the simulation controls, already noted as M7 in [REVIEW.md](REVIEW.md) |
@@ -106,7 +106,7 @@ These belong to Phase 0.1 or to the first adapter design. They are not part of t
 | 1. Requirements | The live form of P0-01 (replaceable provider), and the Phase 1 local inference goal. |
 | 2. Recommendation | **Independent service.** Run `llama-server` and call it over loopback HTTP with Python's standard library. Do not use `llama-cpp-python`, which puts native code in Violet's process and ships only source on PyPI. |
 | 3. License | MIT. Keep the notice if Violet ever ships the binary. Bundled components have their own permissive notices. Each model has a separate license that must be recorded. |
-| 4. Maintenance and risk | Very active, with new development builds daily. Recent advisories include unauthenticated memory corruption in `llama-server` ([CVE-2026-107183](https://access.redhat.com/security/cve/CVE-2026-107183)), another in its tokenization endpoints when `--sleep-idle-seconds` is set ([CVE-2026-43632](https://access.redhat.com/security/cve/cve-2026-43632)), and several in the optional RPC server ([CVE-2026-118375](https://access.redhat.com/security/cve/CVE-2026-118375)). The sources did not list fixed versions. [Model file parser flaws](https://openwall.com/lists/oss-security/2026/05/15/19) were also reported. Upstream's security policy says private disclosure is disabled until further notice. |
+| 4. Maintenance and risk | Very active, with new development builds daily. Recent advisories include unauthenticated memory corruption in `llama-server` ([CVE-2026-107183](https://access.redhat.com/security/cve/CVE-2026-107183)), another in its tokenization endpoints when `--sleep-idle-seconds` is set ([CVE-2026-43632](https://access.redhat.com/security/cve/cve-2026-43632)), and several in the optional RPC server ([CVE-2026-118375](https://access.redhat.com/security/cve/CVE-2026-118375)). The first is [fixed in build b11393 and v0.6.0](https://security-tracker.debian.org/tracker/CVE-2026-107183). The second is [reported for builds b7492 to b9060](https://security-tracker.debian.org/tracker/CVE-2026-43632), with no fix named. [Model file parser flaws](https://openwall.com/lists/oss-security/2026/05/15/19) were also reported. Upstream's security policy says private disclosure is disabled until further notice. |
 | 5. Offline and telemetry | Runs offline with a local model file, and `--offline` blocks network access. No telemetry is mentioned in the documentation reviewed, but the source was not audited. The `-hf` option downloads models, so do not use it. |
 | 6. Platforms | Windows and Linux builds exist for CPU, CUDA and Vulkan. |
 | 7. 8 GB VRAM | Good fit. A 9B model at Q4 fits with a limited context. |
@@ -114,7 +114,7 @@ These belong to Phase 0.1 or to the first adapter design. They are not part of t
 | 9. If abandoned | The adapter speaks the OpenAI-compatible protocol, so Ollama or LM Studio can replace it. MockAI remains the fallback. Keep the last good binary and model files. |
 | 10. Tests | Integration: recorded replies for valid, malformed, truncated, oversized and slow output. Regression: same prompt set after every binary or model update. Security: refuses non-loopback addresses and redirects, hostile text cannot change policy, key never reaches logs, no outbound traffic. |
 
-GitHub releases contain only development builds. Upstream publishes stable versions as tags and through its installer. Pin an exact build by hash. Leave `--tools`, `--agent`, the MCP proxy and RPC off, because they expose files or the network.
+GitHub releases contain only development builds. Upstream publishes stable versions as tags and through its installer. Pin an exact build by hash, no older than b11393 or v0.6.0. Leave `--tools`, `--agent`, the MCP proxy and RPC off, because they expose files or the network.
 
 ### 2. SYSTRAN/faster-whisper
 
@@ -161,7 +161,9 @@ GitHub releases contain only development builds. Upstream publishes stable versi
 | 9. If abandoned | Plain Docker or Podman behind the same worker contract. |
 | 10. Tests | Integration: create, run, collect output, destroy, and recover after a crash. Regression: no leftover containers. Security: host file access, symlink escape, network and metadata addresses, fork bomb, memory limit, kill during execution, no credentials inside. |
 
-The default container runtime shares the host kernel. Upstream supports gVisor for stronger isolation, but its outbound network policy does not work with gVisor. Violet wants no network by default, so the pilot must check whether gVisor works with networking fully disabled.
+The default container runtime shares the host kernel. Upstream supports gVisor for stronger isolation, but its outbound network policy does not work with gVisor. gVisor itself [can run with external networking off](https://gvisor.dev/docs/user_guide/networking).
+
+There is a larger mismatch. OpenSandbox controls each sandbox through an HTTP agent inside the container. Reading the 1.3.2 server code, no address for that agent is available when Docker networking is `none`, so it appears unable to run commands in that mode. Violet wants no network by default, which plain Docker supports directly. This comes from the code, not from a running server, so confirm it first in the pilot.
 
 ### 5. OpenHands/software-agent-sdk
 
@@ -280,7 +282,7 @@ Reconsider it if the owner asks for natural interruption without push-to-talk an
 | 2. Recommendation | **Reject.** It is a complete agent that runs commands on the host, with its own sessions and permissions. OpenHands covers the same need with a clearer service boundary. |
 | 3. License | Current Rust version: Apache-2.0, with a notice file to keep. The old Python package pulls in GPL-3.0 `html2text`, and its own license metadata is empty. |
 | 4. Maintenance and risk | The repository is active, but it is a new product: a Rust fork of OpenAI Codex. The PyPI package has been unchanged since October 2024. Installing it today selects LiteLLM 1.83.0 with 16 distinct advisories and Starlette 0.37.2 with 7. |
-| 5. Offline and telemetry | Works with OpenAI-compatible endpoints, including local ones. The telemetry default of the Rust version could not be confirmed. |
+| 5. Offline and telemetry | Works with OpenAI-compatible endpoints, including local ones. The telemetry default of the Rust version could not be confirmed. Its configuration page does not mention telemetry. |
 | 6. Platforms | Upstream says it has native sandboxing on Windows, macOS and Linux. Not tested. |
 | 7. 8 GB VRAM | No GPU use of its own. Same open question as OpenHands about small models. |
 | 8. Effort and saving | High: 10 to 20 days. Saves little beyond what an OpenHands pilot would. |
@@ -304,7 +306,7 @@ No adapter should be enabled until these pass, in addition to its own row above.
 ## Order of work
 
 1. Finish the open Phase 0 reliability work and the Phase 0 gate. This evaluation does not block it or depend on it.
-2. Close the contract gaps, following ADR 0001.
+2. Decide on ADR 0005, then close the contract gaps.
 3. In Phase 1, build the inference adapter against recorded replies, then measure llama.cpp on the owner's hardware (ADR 0002).
 4. In Phase 2, add push-to-talk with faster-whisper on the CPU (ADR 0003), then a Piper pilot.
 5. In Phase 3, compare plain Docker and OpenSandbox before any coding agent runs (ADR 0004).
@@ -316,7 +318,10 @@ Decided on 2027-01-01:
 - Violet uses GPL-3.0-or-later, because the owner does not want it used in closed products.
 - ADR 0001 is accepted as the rule for all third-party code.
 
-Open, and not needed until each phase opens: which of ADRs 0002 to 0004 may move to a pilot.
+Open:
+
+- ADR 0005, before the first real adapter is built.
+- Which of ADRs 0002 to 0004 may move to a pilot. This can wait until each phase opens.
 
 ## Independent review
 

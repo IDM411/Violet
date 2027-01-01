@@ -45,6 +45,7 @@ ADR 0001 is accepted as a design rule. The others are proposed and await owner d
 - [ADR 0002](docs/decisions/0002-local-inference-service.md): (proposed) llama.cpp as the first local inference service.
 - [ADR 0003](docs/decisions/0003-speech-to-text-service.md): (proposed) faster-whisper for push-to-talk transcription.
 - [ADR 0004](docs/decisions/0004-constrained-coding-worker.md): (proposed) prove the sandbox before choosing a coding agent.
+- [ADR 0005](docs/decisions/0005-adapter-call-contract.md): (proposed) adapter calls that can be stopped.
 
 ## Unresolved decisions
 
