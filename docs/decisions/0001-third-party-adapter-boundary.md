@@ -32,6 +32,6 @@ New failure modes: a service may be missing, start slowly, return a different ve
 ## Verification and reversal
 
 - The Phase 0 suite and demo pass with all adapters removed.
-- A test fails if the `violet` package imports anything outside the standard library.
+- A test fails if the `violet` package imports anything outside the standard library. It catches accidents and is not a security control, because it does not see dynamic imports.
 - Tests cover a stalled, crashed, oversized and wrong-version adapter.
 - Reconsider if the boundary adds delay that a measured requirement cannot accept.
