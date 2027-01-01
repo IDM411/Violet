@@ -135,3 +135,28 @@ class ReviewTests(unittest.TestCase):
         events = self.v.store.history(task)
         self.assertEqual(sum(e["kind"] == "progress" for e in events), 512)
         self.assertNotIn("delegated", [e["kind"] for e in events])
+
+    def test_submit_bounds(self):
+        invalid = {
+            "priority": (-11, 11, True),
+            "retries": (-1, 4, False),
+            "timeout": (-1, 0, 31, True, float("inf")),
+            "workflow": ("", "x" * 65),
+        }
+        for field, values in invalid.items():
+            for value in values:
+                with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                    self.v.submit("synthetic", **{field: value})
+        self.assertIsNone(self.v.store.claim())
+        for priority, retries, timeout in [(-10, 0, 0.01), (10, 3, 30)]:
+            task = self.v.submit("edge", priority=priority, retries=retries, timeout=timeout)
+            self.assertEqual(self.v.store.get(task)["status"], "queued")
+
+    def test_run_bounds(self):
+        task = self.v.submit("pending")
+        for limit in (0, -1, 101, True, 1.5):
+            with self.subTest(limit=limit), self.assertRaises(ValueError):
+                self.v.run(max_tasks=limit)
+        self.assertEqual(self.v.store.get(task)["attempts"], 0)
+        self.v.run(max_tasks=100)
+        self.assertEqual(self.v.store.get(task)["status"], "succeeded")
