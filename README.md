@@ -56,6 +56,10 @@ The database is local and ignored by Git. Use only synthetic task descriptions; 
 
 Start with [current state](docs/STATUS.md), [stage gates](docs/STAGES.md) and the [contribution guide](CONTRIBUTING.md). Claude can start at [CLAUDE.md](CLAUDE.md). See the [threat model](docs/THREATS.md) before expanding permissions.
 
+## License
+
+Copyright 2026-2027 IDM411. Licensed under the [GNU General Public License, version 3 or later](LICENSE) (GPL-3.0-or-later). Anyone who distributes Violet or a modified version must offer its source under the same license. Third-party tools and models keep their own licenses.
+
 ## Database recovery
 
 Stop workers and back up the closed database before upgrading. Version 1 automatically marks matching unversioned Phase 0 databases without rewriting task or event rows. Other layouts and unknown versions are rejected. Preserve incompatible files and select a fresh path with --db. To roll back, stop all clients and restore the closed backup alongside the original code.

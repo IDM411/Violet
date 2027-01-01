@@ -14,4 +14,4 @@
 | M7 | Keep the two fixed steps for simulation. Separate simulation controls and introduce immutable execution context before live adapters. |
 | M8 | Cooperative checkpoints only. Require isolated termination before untrusted execution. |
 
-CLI reports unknown IDs without tracebacks (L3). Track retention and CI pinning in 0.1. Revisit fairness before multiple projects. Logs remain mutable by the local operator. License choice remains with the owner.
+CLI reports unknown IDs without tracebacks (L3). Track retention and CI pinning in 0.1. Revisit fairness before multiple projects. Logs remain mutable by the local operator. The owner chose GPL-3.0-or-later on 2027-01-01.

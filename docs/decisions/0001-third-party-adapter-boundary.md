@@ -1,6 +1,6 @@
 # ADR 0001 — Third-party code runs behind replaceable adapters
 
-Proposed, 2027-01-01 | Owner: IDM411 (decision pending) | P0-01, P0-02, P0-05, P0-06, SECURITY.md
+Accepted by the owner, 2027-01-01 | Owner: IDM411 | P0-01, P0-02, P0-05, P0-06, SECURITY.md
 
 ## Problem and constraints
 
@@ -16,7 +16,7 @@ Later phases need model inference, speech and coding agents. The [upstream evalu
 
 ## Decision and consequences
 
-Propose the third option, with these rules:
+Use the third option, with these rules:
 
 1. `violet` stays standard-library only. Each integration has its own pinned environment and process.
 2. Violet owns the protocol, and every adapter has a fake built from recorded data.
@@ -24,6 +24,8 @@ Propose the third option, with these rules:
 4. Violet sends the smallest request needed and no credentials by default.
 5. Adapters are off by default, connect only to a configured loopback address or stdio, and have telemetry, updates and downloads disabled.
 6. Every call has a hard deadline, an output limit and a kill path.
+
+Accepting this record sets a design rule. It does not approve any integration, dependency or permission.
 
 New failure modes: a service may be missing, start slowly, return a different version or survive a crash. A separate process alone is not a sandbox, because it still runs as the same user. Code execution also needs ADR 0004.
 

@@ -1,8 +1,8 @@
 # Upstream dependency and architecture evaluation
 
-Status: proposed, awaiting independent Codex review and owner decisions | Evidence date: 2027-01-01 | Base: `main` at `07aa378`
+Status: ADR 0001 accepted, the rest proposed and awaiting independent Codex review | Evidence date: 2027-01-01 | Base: `main` at `07aa378`
 
-This document changes no code, dependency, permission or phase gate. Nothing here is approved for installation. Each "adopt" below means "propose a pilot when its phase opens and the owner agrees".
+This document changes no code, dependency, permission or phase gate. No integration here is approved for installation. Each "adopt" below means "propose a pilot when its phase opens and the owner agrees".
 
 ## Summary
 
@@ -27,7 +27,7 @@ Four findings matter most:
 
 1. **Two repositories are no longer what their names suggest.** `letta-ai/letta` now only points to `letta-code`, a Node.js coding agent, and its Python server is retired. `open-interpreter` is now a Rust fork of OpenAI Codex. Its Python package has had no release since October 2024.
 2. **One 8 GB GPU cannot hold the proposed language model and a large speech model together.** See [the memory budget](#8-gb-vram-budget).
-3. **Licensing needs an owner decision.** Violet has no LICENSE file. Piper is GPL-3.0-or-later, and the pre-trained openWakeWord models forbid commercial use.
+3. **Licensing needs care when Violet is distributed.** Violet and Piper are both GPL-3.0-or-later, and the pre-trained openWakeWord models forbid commercial use.
 4. **Violet's current contracts cannot carry a real adapter yet.** See [contract gaps](#contract-gaps-to-close-first). These matter more than the choice of any upstream project.
 
 ## Method and limits
@@ -89,7 +89,7 @@ These belong to Phase 0.1 or to the first adapter design. They are not part of t
 
 ## Rules for every integration
 
-[ADR 0001](decisions/0001-third-party-adapter-boundary.md) proposes these in full:
+[ADR 0001](decisions/0001-third-party-adapter-boundary.md) (accepted) sets these out in full:
 
 - Violet's engine, policy, audit history and SQLite queue stay the only authority. No upstream framework schedules Violet tasks, grants permission or owns the task record.
 - The `violet` package stays standard-library only. Third-party code runs in another process with its own pinned environment.
@@ -137,7 +137,7 @@ GitHub releases contain only development builds. Upstream publishes stable versi
 |---|---|
 | 1. Requirements | Phase 2 local speech output. |
 | 2. Recommendation | **Pilot as a separate process.** Do not import it into Violet. |
-| 3. License | GPL-3.0-or-later. Running it privately creates no source obligation. Distributing it does: provide the license and corresponding source. Importing it could extend GPL terms to a combined distributed work, so keep it behind a command-line or HTTP boundary and get advice before bundling. **Voices are licensed separately.** Many derive from a dataset that excludes commercial use. Choose one from upstream's [commercial use list](https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/COMMERCIAL_USE.md), such as `en_US-ljspeech-medium`, and keep its `MODEL_CARD`. |
+| 3. License | GPL-3.0-or-later. Running it privately creates no source obligation. Distributing it does: provide the license and corresponding source. Violet uses the same license, so the two can be distributed together. Keep it in a separate process anyway, as ADR 0001 requires. **Voices are licensed separately.** Many derive from a dataset that excludes commercial use. Choose one from upstream's [commercial use list](https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/COMMERCIAL_USE.md), such as `en_US-ljspeech-medium`, and keep its `MODEL_CARD`. |
 | 4. Maintenance and risk | 12 releases in 2026, but the README says the project is looking for maintainers and the package is marked alpha. Small footprint of 7 packages. No advisories found in PyPI data. |
 | 5. Offline and telemetry | Offline after a voice is downloaded. No telemetry code found. Its web server listens on all interfaces by default, so pass `--host 127.0.0.1` or use the command line. |
 | 6. Platforms | Wheels for Windows x86_64 and Linux x86_64 and ARM64. |
@@ -304,16 +304,19 @@ No adapter should be enabled until these pass, in addition to its own row above.
 ## Order of work
 
 1. Finish the open Phase 0 reliability work and the Phase 0 gate. This evaluation does not block it or depend on it.
-2. Decide on ADR 0001 and the contract gaps.
+2. Close the contract gaps, following ADR 0001.
 3. In Phase 1, build the inference adapter against recorded replies, then measure llama.cpp on the owner's hardware (ADR 0002).
 4. In Phase 2, add push-to-talk with faster-whisper on the CPU (ADR 0003), then a Piper pilot.
 5. In Phase 3, compare plain Docker and OpenSandbox before any coding agent runs (ADR 0004).
 
 ## Owner decisions
 
-1. Which license should Violet use? This affects how Piper could be distributed.
-2. Is ADR 0001 accepted as the rule for all third-party code?
-3. Which ADRs may move to a pilot when their phase opens?
+Decided on 2027-01-01:
+
+- Violet uses GPL-3.0-or-later, because the owner does not want it used in closed products.
+- ADR 0001 is accepted as the rule for all third-party code.
+
+Open, and not needed until each phase opens: which of ADRs 0002 to 0004 may move to a pilot.
 
 ## Independent review
 
