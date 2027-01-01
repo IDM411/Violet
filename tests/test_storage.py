@@ -41,6 +41,16 @@ class StorageTests(unittest.TestCase):
             Store(self.path)
         self.assertEqual(db.execute("SELECT count(*) FROM sqlite_master").fetchone()[0], 0)
 
+    def test_refuse_newer_version_of_known_layout(self):
+        Violet(self.path).submit("synthetic")
+        db = self.connect()
+        db.execute("PRAGMA user_version=42")
+        before = list(db.iterdump())
+        with self.assertRaisesRegex(ValueError, "version"):
+            Store(self.path)
+        self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 42)
+        self.assertEqual(list(db.iterdump()), before)
+
     def test_refuse_partial_legacy_schema(self):
         db = self.connect()
         db.execute("CREATE TABLE tasks(id TEXT PRIMARY KEY)")
