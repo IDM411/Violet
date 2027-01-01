@@ -1,6 +1,6 @@
 # Upstream dependency and architecture evaluation
 
-Status: ADR 0001 accepted, the rest proposed and awaiting independent Codex review | Evidence date: 2027-01-01 | Base: `main` at `07aa378`
+Status: ADRs 0001 and 0005 accepted, the rest proposed and awaiting independent Codex review | Evidence date: 2027-01-01 | Base: `main` at `07aa378`
 
 This document changes no runtime code, dependency, permission or phase gate. No integration here is approved for installation. Each "adopt" below means "propose a pilot when its phase opens and the owner agrees".
 
@@ -78,7 +78,7 @@ Found while checking how each candidate would fit `violet/contracts.py` and `vio
 
 | Current behavior | Why it blocks real adapters | Smallest change to propose |
 |---|---|---|
-| `summarize` receives no checkpoint callback | A slow model call cannot be cancelled and can outlast its deadline. Reproduced: a 2-second call finished under a 0.1-second timeout | Calls that Violet can stop, proposed in [ADR 0005](decisions/0005-adapter-call-contract.md) |
+| `summarize` receives no checkpoint callback | A slow model call cannot be cancelled and can outlast its deadline. Reproduced: a 2-second call finished under a 0.1-second timeout | Calls that Violet can stop, as set out in [ADR 0005](decisions/0005-adapter-call-contract.md) |
 | Handlers run inside the worker process | A stalled or hostile adapter has the operator's permissions and cannot be killed | Killable child process, also in ADR 0005. Full isolation is still required before real delegation |
 | Task timeout is capped at 30 seconds | A cold model load or coding task may take longer | Separate limits for each adapter, chosen from measurements |
 | Every field is a string of 1 to 4096 characters | Diffs, transcripts and audio do not fit | Store artifacts separately and pass a bounded reference with a hash |
@@ -306,7 +306,7 @@ No adapter should be enabled until these pass, in addition to its own row above.
 ## Order of work
 
 1. Finish the open Phase 0 reliability work and the Phase 0 gate. This evaluation does not block it or depend on it.
-2. Decide on ADR 0005, then close the contract gaps.
+2. Close the contract gaps, starting with ADR 0005.
 3. In Phase 1, build the inference adapter against recorded replies, then measure llama.cpp on the owner's hardware (ADR 0002).
 4. In Phase 2, add push-to-talk with faster-whisper on the CPU (ADR 0003), then a Piper pilot.
 5. In Phase 3, compare plain Docker and OpenSandbox before any coding agent runs (ADR 0004).
@@ -317,11 +317,9 @@ Decided on 2027-01-01:
 
 - Violet uses GPL-3.0-or-later, because the owner does not want it used in closed products.
 - ADR 0001 is accepted as the rule for all third-party code.
+- ADR 0005 is accepted as the design for adapter calls.
 
-Open:
-
-- ADR 0005, before the first real adapter is built.
-- Which of ADRs 0002 to 0004 may move to a pilot. This can wait until each phase opens.
+Open: which of ADRs 0002 to 0004 may move to a pilot. This can wait until each phase opens.
 
 ## Independent review
 

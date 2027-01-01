@@ -1,6 +1,6 @@
 # ADR 0005 — Adapter calls that can be stopped
 
-Proposed for Phase 0.1, 2027-01-01 | Owner: IDM411 (decision pending) | P0-04, P0-10 | Follows ADR 0001
+Accepted by the owner for Phase 0.1, 2027-01-01 | Owner: IDM411 | P0-04, P0-10 | Follows ADR 0001
 
 ## Problem and constraints
 
@@ -18,7 +18,7 @@ A child process adds a second problem. If Violet itself is killed, an ordinary c
 
 ## Decision and consequences
 
-Propose the third option for real adapters. Simulated adapters stay in-process, so the Phase 0 tests remain fast.
+Use the third option for real adapters. Accepting this record sets the design. It does not approve building or connecting an adapter. Simulated adapters stay in-process, so the Phase 0 tests remain fast.
 
 1. The child reads one JSON request from standard input and writes one JSON reply. Violet checks the reply with the existing schema rules.
 2. While waiting, Violet checks for cancellation and the deadline. On either one it kills the child and everything it started.
