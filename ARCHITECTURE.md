@@ -37,6 +37,16 @@ Attempt outcome and optional result are recorded atomically with state transitio
 | Application audit events | external event store | local and inspectable; not tamper-evident |
 | Explicit interrupted state | auto-retry | avoids replay of potentially consequential future actions |
 
+## Numbered decision records
+
+ADRs 0001 and 0005 are accepted as design rules. The others are proposed and await owner decisions. None approves an integration. Evidence is in the [upstream evaluation](docs/UPSTREAM_EVALUATION.md).
+
+- [ADR 0001](docs/decisions/0001-third-party-adapter-boundary.md): (accepted) third-party code runs behind replaceable adapters.
+- [ADR 0002](docs/decisions/0002-local-inference-service.md): (proposed) llama.cpp as the first local inference service.
+- [ADR 0003](docs/decisions/0003-speech-to-text-service.md): (proposed) faster-whisper for push-to-talk transcription.
+- [ADR 0004](docs/decisions/0004-constrained-coding-worker.md): (proposed) prove the sandbox before choosing a coding agent.
+- [ADR 0005](docs/decisions/0005-adapter-call-contract.md): (accepted) adapter calls that can be stopped.
+
 ## Unresolved decisions
 
 Hard process isolation and termination; scoped capabilities/identity and approval expiry; model inference adapters and benchmarks; knowledge storage/retention; GitHub read-only integration; workflow definitions, idempotency and checkpointing; cross-device sync; voice UI. Revisit them after the Phase 0 gate and hardware availability.

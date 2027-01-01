@@ -14,7 +14,7 @@
 | P0-10 | Resource bounds | test_schema_and_resource_validation, test_timeout |
 | P0-11 | Windows/Linux and Python 3.11/3.12 | CI matrix; local Linux 3.12 run; remote matrix must be checked |
 
-Nonfunctional: offline operation, no third-party runtime dependency, no arbitrary execution or network, small replaceable interfaces, approval for new capabilities, documented limitations. No hardware or model integration is required to pass Phase 0.
+Nonfunctional: offline operation, no third-party runtime dependency (test_package_imports_only_standard_library), no arbitrary execution or network, small replaceable interfaces, approval for new capabilities, documented limitations. No hardware or model integration is required to pass Phase 0.
 
 Later phases require separate acceptance matrices. Do not claim requirements beyond tested evidence.
 
